@@ -81,7 +81,7 @@ impl Hit for Sphere {
         Some(HitRecord::new(t, r, outward_normal, &self.material))
     }
 
-    fn bounds(&self, time: (f64, f64)) -> Option<crate::bounds::AABB> {
+    fn bounds(&self, _: (f64, f64)) -> Option<crate::bounds::AABB> {
         let octant = Vec3::new(self.radius, self.radius, self.radius);
 
         Some(AABB::new(self.center - octant, self.center + octant))

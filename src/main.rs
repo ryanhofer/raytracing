@@ -5,11 +5,12 @@ pub mod ray;
 pub mod vector;
 pub mod world;
 
+use crate::bounds::BVH;
 use crate::cam::Camera;
 use crate::color::{BLACK, WHITE};
 use crate::ray::{Hit, Material, Ray, ScatterResult};
 use crate::vector::{Color, Point3, Vec3};
-use crate::world::{Sphere, World};
+use crate::world::Sphere;
 
 use rand::prelude::*;
 use rayon::prelude::*;
@@ -106,7 +107,7 @@ fn write_color(pixel_color: Color, samples_per_pixel: i32) {
     print!("{} {} {} ", ir, ig, ib);
 }
 
-fn ray_color<T: Rng>(rng: &mut T, r: Ray, world: &World, depth: i32) -> Color {
+fn ray_color<T: Rng>(rng: &mut T, r: Ray, world: &BVH, depth: i32) -> Color {
     if depth <= 0 {
         return BLACK;
     }
@@ -128,7 +129,7 @@ fn ray_color<T: Rng>(rng: &mut T, r: Ray, world: &World, depth: i32) -> Color {
     WHITE * (1. - t) + Color::new(0.5, 0.7, 1.) * t
 }
 
-fn random_scene<T: Rng>(rng: &mut T) -> World {
+fn random_scene<T: Rng>(rng: &mut T) -> BVH {
     let mut objects: Vec<Box<dyn Hit + Sync>> = vec![];
 
     let ground_material = Material::Lambertian {
@@ -209,5 +210,5 @@ fn random_scene<T: Rng>(rng: &mut T) -> World {
     };
     objects.push(Box::new(Sphere::new(Point3::new(4., 1., 0.), 1., metal)));
 
-    World::new(objects)
+    BVH::create(rng, objects, (0., 1.))
 }

@@ -1,6 +1,9 @@
+use rand::Rng;
+
 use crate::ray::{Hit, HitRecord, Ray};
 use crate::vector::Point3;
 
+#[derive(Clone, Copy)]
 pub struct AABB {
     pub min: Point3,
     pub max: Point3,
@@ -67,34 +70,88 @@ impl std::ops::Add for AABB {
     }
 }
 
-pub struct BVH {
-    left: Box<dyn Hit>,
-    right: Box<dyn Hit>,
-    bounds: AABB,
+pub enum BVH {
+    Branch {
+        left: Box<BVH>,
+        right: Box<BVH>,
+        bounds: AABB,
+    },
+    Leaf(Box<dyn Hit + Sync>),
 }
 
-impl BVH {}
+impl BVH {
+    pub fn create<'a, T: Rng>(
+        rng: &mut T,
+        mut objects: Vec<Box<dyn Hit + Sync>>,
+        time: (f64, f64),
+    ) -> Self {
+        let empty_bounds = AABB {
+            min: Point3::zero(),
+            max: Point3::zero(),
+        };
+
+        // todo: pick axis randomly
+        objects.sort_unstable_by(|a, b| {
+            let a = a.bounds(time).unwrap_or(empty_bounds);
+            let b = b.bounds(time).unwrap_or(empty_bounds);
+
+            let ax = a.min.x();
+            let bx = b.min.x();
+
+            ax.partial_cmp(&bx).expect("bounds to be ordered")
+        });
+
+        match objects.len() {
+            0 => panic!("expected objects to be non-empty"),
+            1 => BVH::Leaf(objects.remove(0)),
+            n => {
+                let mid = n / 2;
+                let right_objects = objects.split_off(mid);
+                let left_objects = objects;
+
+                let left = BVH::create(rng, left_objects, time);
+                let right = BVH::create(rng, right_objects, time);
+
+                let left_bounds = left.bounds(time).expect("object to have bounds");
+                let right_bounds = right.bounds(time).expect("object to have bounds");
+
+                BVH::Branch {
+                    left: Box::new(left),
+                    right: Box::new(right),
+                    bounds: left_bounds + right_bounds,
+                }
+            }
+        }
+    }
+}
 
 impl Hit for BVH {
     fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord> {
-        if !self.bounds.hit(r, t_min, t_max) {
-            return None;
+        match self {
+            BVH::Branch {
+                left,
+                right,
+                bounds,
+            } => {
+                if !bounds.hit(r, t_min, t_max) {
+                    return None;
+                }
+
+                let hit_left = left.hit(r, t_min, t_max);
+                let t_max = hit_left.map(|hit| hit.t).unwrap_or(t_max);
+                let hit_right = right.hit(r, t_min, t_max);
+
+                hit_right.or(hit_left)
+            }
+
+            BVH::Leaf(value) => value.hit(r, t_min, t_max),
         }
-
-        let hit_left = self.left.hit(r, t_min, t_max);
-
-        let t_max = if let Some(hit) = hit_left {
-            hit.t
-        } else {
-            t_max
-        };
-
-        let hit_right = self.right.hit(r, t_min, t_max);
-
-        hit_right.or(hit_left)
     }
 
     fn bounds(&self, time: (f64, f64)) -> Option<AABB> {
-        None
+        match self {
+            BVH::Branch { bounds, .. } => Some(*bounds),
+            BVH::Leaf(value) => value.bounds(time),
+        }
     }
 }
