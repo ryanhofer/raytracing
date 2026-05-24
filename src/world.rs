@@ -70,9 +70,8 @@ impl Hit for Sphere {
         ];
 
         // Find the nearest root within the specified range (t_min, t_max)
-        let t = match roots.into_iter().find(|&t| t_min <= t && t <= t_max) {
-            Some(t) => t,
-            None => return None,
+        let Some(t) = roots.into_iter().find(|&t| t_min <= t && t <= t_max) else {
+            return None;
         };
 
         let p = r.at(t);
@@ -137,9 +136,8 @@ impl Hit for MovingSphere {
         ];
 
         // Find the nearest root within the specified range (t_min, t_max)
-        let t = match roots.into_iter().find(|&t| t_min <= t && t <= t_max) {
-            Some(t) => t,
-            None => return None,
+        let Some(t) = roots.into_iter().find(|&t| t_min <= t && t <= t_max) else {
+            return None;
         };
 
         let p = r.at(t);
