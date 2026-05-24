@@ -57,7 +57,7 @@ impl<'a> HitRecord<'a> {
 }
 
 pub trait Hit {
-    fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord>;
+    fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord<'_>>;
     fn bounds(&self, time: (f64, f64)) -> Option<AABB>;
 }
 

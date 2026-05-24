@@ -13,7 +13,7 @@ impl World {
 }
 
 impl Hit for World {
-    fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord> {
+    fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord<'_>> {
         let mut closest_hit = None;
         let mut t_max = t_max;
 
@@ -52,7 +52,7 @@ impl Sphere {
 }
 
 impl Hit for Sphere {
-    fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord> {
+    fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord<'_>> {
         let oc = r.origin - self.center;
         let a = r.direction.length_squared();
         let half_b = oc.dot_product(r.direction);
@@ -119,7 +119,7 @@ impl MovingSphere {
 }
 
 impl Hit for MovingSphere {
-    fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord> {
+    fn hit(&self, r: Ray, t_min: f64, t_max: f64) -> Option<HitRecord<'_>> {
         let oc = r.origin - self.center(r.time);
         let a = r.direction.length_squared();
         let half_b = oc.dot_product(r.direction);
